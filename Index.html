@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculator</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .calc-btn {
+      transition: transform 0.08s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+      user-select: none;
+    }
+    .calc-btn:active,
+    .calc-btn.is-pressed {
+      transform: scale(0.94);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 flex items-center justify-center p-3 sm:p-6">
+
+  <main class="w-full max-w-3xl flex flex-col md:flex-row items-stretch justify-center gap-4">
+    <!-- Calculator Card -->
+    <section
+      aria-label="Calculator"
+      class="w-full max-w-sm mx-auto bg-white dark:bg-slate-900 rounded-3xl shadow-xl shadow-slate-200/80 dark:shadow-black/50 border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 flex flex-col justify-between"
+    >
+      <!-- Top Bar -->
+      <header class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex h-2.5 w-2.5 rounded-full bg-indigo-500"></span>
+          <h1 class="text-sm font-semibold tracking-tight text-slate-600 dark:text-slate-300">Calculator</h1>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button
+            id="copyBtn"
+            type="button"
+            title="Copy result"
+            aria-label="Copy current value"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          >
+            Copy
+          </button>
+          <button
+            id="historyToggleBtn"
+            type="button"
+            title="Toggle history"
+            aria-label="Toggle calculation history"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors md:hidden"
+          >
+            History
+          </button>
+          <button
+            id="themeToggleBtn"
+            type="button"
+            title="Toggle dark mode"
+            aria-label="Toggle dark mode"
+            class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          >
+            <svg id="sunIcon" class="w-4 h-4 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+            </svg>
+            <svg id="moonIcon" class="w-4 h-4 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Display -->
+      <div class="bg-slate-50 dark:bg-slate-950/70 rounded-2xl p-4 mb-4 border border-slate-200/70 dark:border-slate-800/80 min-h-[112px] flex flex-col justify-end items-end overflow-hidden">
+        <div
+          id="expressionDisplay"
+          class="w-full text-right text-sm text-slate-400 dark:text-slate-500 font-medium truncate min-h-[20px] mb-1"
+          aria-live="polite"
+        ></div>
+        <div
+          id="mainDisplay"
+          class="w-full text-right text-4xl sm:text-5xl font-semibold tracking-tight text-slate-900 dark:text-white overflow-x-auto no-scrollbar whitespace-nowrap"
+          aria-live="polite"
+        >0</div>
+      </div>
+
+      <!-- Keypad -->
+      <div class="grid grid-cols-4 gap-2.5 sm:gap-3" role="group" aria-label="Calculator keypad">
+        <!-- Row 1 -->
+        <button type="button" data-action="clear" id="clearBtn" class="calc-btn h-14 sm:h-15 rounded-2xl bg-slate-200/80 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold text-lg">
+          AC
+        </button>
+        <button type="button" data-action="backspace" class="calc-btn h-14 sm:h-15 rounded-2xl bg-slate-200/80 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold text-lg" aria-label="Backspace">
+          ⌫
+        </button>
+        <button type="button" data-action="percent" class="calc-btn h-14 sm:h-15 rounded-2xl bg-slate-200/80 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold text-lg">
+          %
+        </button>
+        <button type="button" data-action="operator" data-value="/" class="calc-btn op-btn h-14 sm:h-15 rounded-2xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-500/20 dark:hover:bg-indigo-500/30 text-indigo-600 dark:text-indigo-300 font-semibold text-2xl">
+          ÷
+        </button>
+
+        <!-- Row 2 -->
+        <button type="button" data-action="digit" data-value="7" class="calc-btn h-14 sm:h-15 rounded-2xl bg-slate-100 hover:bg-slate-200/70 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-900 dark:text-white font-medium text-xl">
+          7
+        </button>
+        <button type="button" data-action="digit" data-value="8" class="calc-btn h-14 sm:h-15 rounded-2xl bg-slate-100 hover:bg-slate-200/70 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-900 dark:text-white font-medium text-xl">
+          8
+        </button>
+        <button type="button" data-action="digit" data-value="9" class="calc-btn h-14 sm:h-15 rounded-2xl bg-slate-100 hover:bg-slate-200/70 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-900 dark:text-white font-medium text-xl">
+          9
+        </button>
+        <button type="button" data-action="operator" data-value="*" class="calc-btn op-btn h-14 sm:h-15 rounded-2xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-500/20 dark:hover:bg-indigo-500/30 text-indigo-600 dark:text-indigo-300 font-semibold text-2xl">
+          ×
+        </button>
+
+        <!-- Row 3 -->
+        <button type="button" data-action="digit" data-value="4" class="calc-btn h-14 sm:h-15 rounded-2xl bg-slate-100 hover:bg-slate-200/70 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-900 dark:text-white font-medium text-xl">
+          4
+        </button>
+        <button type="button" data-action="digit" data-value="5" class="calc-btn h-14 sm:h-15 rounded-2xl bg-slate-100 hover:bg-slate-200/70 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-900 dark:text-white font-medium text-xl">
+          5
+        </button>
+        <button type="button" data-action="digit" data-value="6" class="calc-btn h-14 sm:h-15 rounded-2xl bg-slate-100 hover:bg-slate-200/70 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-900 dark:text-white font-medium text-xl">
+          6
+        </button>
+        <button type="button" data-action="operator" data-value="-" class="calc-btn op-btn h-14 sm:h-15 rounded-2xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-500/20 dark:hover:bg-indigo-500/30 text-indigo-600 dark:text-indigo-300 font-semibold text-2xl">
+          −
+        </button>
+
+        <!-- Row 4 -->
+        <button type="button" data-action="digit" data-value="1" class="calc-btn h-14 sm:h-15 rounded-2xl bg-slate-100 hover:bg-slate-200/70 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-900 dark:text-white font-medium text-xl">
+          1
+        </button>
+        <button type="button" data-action="digit" data-value="2" class="calc-btn h-14 sm:h-15 rounded-2xl bg-slate-100 hover:bg-slate-200/70 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-900 dark:text-white font-medium text-xl">
+          2
+        </button>
+        <button type="button" data-action="digit" data-value="3" class="calc-btn h-14 sm:h-15 rounded-2xl bg-slate-100 hover:bg-slate-200/70 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-900 dark:text-white font-medium text-xl">
+          3
+        </button>
+        <button type="button" data-action="operator" data-value="+" class="calc-btn op-btn h-14 sm:h-15 rounded-2xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-500/20 dark:hover:bg-indigo-500/30 text-indigo-600 dark:text-indigo-300 font-semibold text-2xl">
+          +
+        </button>
+
+        <!-- Row 5 -->
+        <button type="button" data-action="negate" class="calc-btn h-14 sm:h-15 rounded-2xl bg-slate-100 hover:bg-slate-200/70 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-900 dark:text-white font-medium text-xl" aria-label="Toggle sign">
+          ±
+        </button>
+        <button type="button" data-action="digit" data-value="0" class="calc-btn h-14 sm:h-15 rounded-2xl bg-slate-100 hover:bg-slate-200/70 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-900 dark:text-white font-medium text-xl">
+          0
+        </button>
+        <button type="button" data-action="decimal" class="calc-btn h-14 sm:h-15 rounded-2xl bg-slate-100 hover:bg-slate-200/70 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-900 dark:text-white font-semibold text-xl">
+          .
+        </button>
+        <button type="button" data-action="equals" class="calc-btn h-14 sm:h-15 rounded-2xl bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white font-semibold text-2xl shadow-md shadow-indigo-500/25">
+          =
+        </button>
+      </div>
+
+      <p class="mt-3 text-[11px] text-center text-slate-400 dark:text-slate-500 hidden sm:block">
+        Keyboard supported: 0–9, + − × ÷, Enter, Backspace, Esc
+      </p>
+    </section>
+
+    <!-- History Panel -->
+    <aside
+      id="historyPanel"
+      aria-label="Calculation History"
+      class="hidden md:flex w-full max-w-sm md:w-64 mx-auto bg-white dark:bg-slate-900 rounded-3xl shadow-xl shadow-slate-200/80 dark:shadow-black/50 border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 flex-col"
+    >
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-semibold text-slate-700 dark:text-slate-200">History</h2>
+        <button
+          id="clearHistoryBtn"
+          type="button"
+          class="text-xs font-medium text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 transition-colors disabled:opacity-40 disabled:pointer-events-none"
+          disabled
+        >
+          Clear
+        </button>
+      </div>
+      <div id="historyList" class="flex-1 overflow-y-auto max-h-64 md:max-h-[380px] space-y-2 pr-0.5">
+        <p id="historyEmpty" class="text-xs text-slate-400 dark:text-slate-500 text-center py-8">
+          No calculations yet. Click any past result to reuse it.
+        </p>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Toast -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"
+  ></div>
+
+  <script>
+    (function () {
+      const state = {
+        current: '0',
+        previous: null,
+        operator: null,
+        waitingForOperand: false,
+        justEvaluated: false,
+        error: false,
+        history: [],
+      };
+
+      const mainDisplay = document.getElementById('mainDisplay');
+      const expressionDisplay = document.getElementById('expressionDisplay');
+      const clearBtn = document.getElementById('clearBtn');
+      const copyBtn = document.getElementById('copyBtn');
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+      const historyToggleBtn = document.getElementById('historyToggleBtn');
+      const historyPanel = document.getElementById('historyPanel');
+      const historyList = document.getElementById('historyList');
+      const historyEmpty = document.getElementById('historyEmpty');
+      const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+      const toastEl = document.getElementById('toast');
+      const opButtons = document.querySelectorAll('.op-btn');
+
+      const OP_SYMBOLS = {
+        '/': '÷',
+        '*': '×',
+        '-': '−',
+        '+': '+',
+      };
+
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('opacity-0');
+        toastEl.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('opacity-100');
+          toastEl.classList.add('opacity-0');
+        }, 1600);
+      }
+
+      function initTheme() {
+        let saved = null;
+        try {
+          saved = localStorage.getItem('calc_theme');
+        } catch (e) {}
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (saved === 'dark' || (!saved && prefersDark)) {
+          document.documentElement.classList.add('dark');
+        }
+      }
+
+      function toggleTheme() {
+        const isDark = document.documentElement.classList.toggle('dark');
+        try {
+          localStorage.setItem('calc_theme', isDark ? 'dark' : 'light');
+        } catch (e) {}
+      }
+
+      function formatNumberString(str) {
+        if (state.error) return str;
+        if (str === '-' || str === '') return str || '0';
+        const num = Number(str);
+        if (!Number.isFinite(num)) return str;
+
+        if (str.includes('.')) {
+          const [intPart, decPart] = str.split('.');
+          const isNeg = intPart.startsWith('-');
+          const absInt = isNeg ? intPart.slice(1) : intPart;
+          const formattedInt = Number(absInt || '0').toLocaleString('en-US');
+          return (isNeg ? '-' : '') + formattedInt + '.' + decPart;
+        }
+        if (Math.abs(num) >= 1e12) {
+          return num.toExponential(6).replace(/\.?0+e/, 'e');
+        }
+        return num.toLocaleString('en-US');
+      }
+
+      function cleanPrecision(num) {
+        if (!Number.isFinite(num)) return num;
+        return parseFloat(num.toPrecision(12));
+      }
+
+      function compute(a, op, b) {
+        switch (op) {
+          case '+':
+            return cleanPrecision(a + b);
+          case '-':
+            return cleanPrecision(a - b);
+          case '*':
+            return cleanPrecision(a * b);
+          case '/':
+            if (b === 0) return null;
+            return cleanPrecision(a / b);
+          default:
+            return b;
+        }
+      }
+
+      function updateDisplay() {
+        const displayText = state.error ? state.current : formatNumberString(state.current);
+        mainDisplay.textContent = displayText;
+
+        mainDisplay.classList.remove('text-4xl', 'sm:text-5xl', 'text-3xl', 'sm:text-4xl', 'text-2xl');
+        if (displayText.length > 13) {
+          mainDisplay.classList.add('text-2xl');
+        } else if (displayText.length > 9) {
+          mainDisplay.classList.add('text-3xl', 'sm:text-4xl');
+        } else {
+          mainDisplay.classList.add('text-4xl', 'sm:text-5xl');
+        }
+
+        if (state.previous !== null && state.operator && !state.justEvaluated) {
+          expressionDisplay.textContent = `${formatNumberString(String(state.previous))} ${OP_SYMBOLS[state.operator]}`;
+        } else if (!state.justEvaluated) {
+          expressionDisplay.textContent = '';
+        }
+
+        clearBtn.textContent = (state.current !== '0' && !state.waitingForOperand && !state.error) ? 'C' : 'AC';
+
+        opButtons.forEach((btn) => {
+          const isActive = state.operator === btn.dataset.value && state.waitingForOperand && !state.error;
+          btn.classList.toggle('ring-2', isActive);
+          btn.classList.toggle('ring-indigo-500', isActive);
+        });
+      }
+
+      function renderHistory() {
+        clearHistoryBtn.disabled = state.history.length === 0;
+        if (state.history.length === 0) {
+          historyList.innerHTML = '';
+          historyList.appendChild(historyEmpty);
+          return;
+        }
+        historyList.innerHTML = '';
+        state.history.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full text-right p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors border border-transparent hover:border-slate-200 dark:hover:border-slate-700';
+          btn.innerHTML = `
+            <div class="text-xs text-slate-400 dark:text-slate-500 truncate">${item.expr}</div>
+            <div class="text-base font-semibold text-slate-800 dark:text-slate-100 truncate">${formatNumberString(item.result)}</div>
+          `;
+          btn.addEventListener('click', () => {
+            state.error = false;
+            state.current = item.result;
+            state.waitingForOperand = false;
+            state.justEvaluated = true;
+            expressionDisplay.textContent = item.expr + ' =';
+            updateDisplay();
+          });
+          historyList.appendChild(btn);
+        });
+      }
+
+      function inputDigit(digit) {
+        if (state.error) {
+          resetAll();
+        }
+        if (state.waitingForOperand || state.justEvaluated) {
+          state.current = digit;
+          state.waitingForOperand = false;
+          if (state.justEvaluated) {
+            state.previous = null;
+            state.operator = null;
+            expressionDisplay.textContent = '';
+            state.justEvaluated = false;
+          }
+        } else {
+          if (state.current.replace('-', '').replace('.', '').length >= 15) return;
+          state.current = state.current === '0' ? digit : state.current + digit;
+        }
+        updateDisplay();
+      }
+
+      function inputDecimal() {
+        if (state.error) {
+          resetAll();
+        }
+        if (state.waitingForOperand || state.justEvaluated) {
+          state.current = '0.';
+          state.waitingForOperand = false;
+          if (state.justEvaluated) {
+            state.previous = null;
+            state.operator = null;
+            expressionDisplay.textContent = '';
+            state.justEvaluated = false;
+          }
+        } else if (!state.current.includes('.')) {
+          state.current += '.';
+        }
+        updateDisplay();
+      }
+
+      function handleOperator(nextOp) {
+        if (state.error) return;
+        const inputValue = parseFloat(state.current);
+
+        if (state.operator && state.waitingForOperand) {
+          state.operator = nextOp;
+          updateDisplay();
+          return;
+        }
+
+        if (state.previous === null || state.justEvaluated) {
+          state.previous = inputValue;
+          state.justEvaluated = false;
+        } else if (state.operator) {
+          const result = compute(state.previous, state.operator, inputValue);
+          if (result === null || !Number.isFinite(result)) {
+            triggerError('Cannot divide by 0');
+        
